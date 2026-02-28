@@ -1,0 +1,16 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(git status)",
+      "Bash(git diff*)",
+      "Bash(git log*)",
+      "Bash(git branch*)",
+      "Bash(gh issue *)",
+      "Bash(gh pr *)",
+      "Read",
+      "Glob",
+      "Grep"
+    ],
+    "deny": []
+  }
+}

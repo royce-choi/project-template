@@ -1,0 +1,48 @@
+name: Claude Implement
+
+on:
+  pull_request:
+    types: [labeled]
+
+# 같은 PR에 대해 중복 실행 방지
+concurrency:
+  group: claude-implement-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  implement:
+    if: ${{ github.event.label.name == 'auto-implement' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: read
+      id-token: write
+
+    steps:
+      - name: Checkout PR branch
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.ref }}
+          fetch-depth: 0
+          token: ${{ secrets.PAT_TOKEN }}
+
+      - name: Run Claude Implementation
+        uses: anthropics/claude-code-action@v1
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          claude_args: "--allowedTools Bash,Read,Write,Edit,Glob,Grep --max-turns 30"
+          prompt: |
+            이 PR에 연결된 이슈와 계획을 읽고 코드를 구현해주세요.
+
+            작업 순서:
+            1. PR 설명과 연결된 이슈에서 요구사항 파악
+            2. 이슈의 계획 코멘트에서 구현 단계 확인
+            3. CLAUDE.md의 코딩 컨벤션에 맞춰 구현
+            4. 구현 완료 후 PR에 진행 상황 코멘트
+
+            주의사항:
+            - 한 번에 너무 많은 변경을 하지 말고 단계별로 커밋
+            - 커밋 메시지는 Conventional Commits 형식
+            - 테스트가 있다면 반드시 통과시키기
+            - 구현이 불확실한 부분은 TODO 코멘트로 표시

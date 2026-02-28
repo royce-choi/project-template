@@ -1,0 +1,63 @@
+name: Claude Plan
+
+on:
+  issues:
+    types: [labeled]
+  issue_comment:
+    types: [created]
+
+# 같은 이슈에 대해 중복 실행 방지 (진행 중인 실행은 유지)
+concurrency:
+  group: claude-plan-${{ github.event.issue.number }}
+  cancel-in-progress: false
+
+jobs:
+  plan:
+    # 조건 1: plan-request 라벨이 추가됨
+    # 조건 2: plan-request 라벨이 있는 이슈에 royce-choi가 댓글 (핑퐁)
+    if: |
+      (github.event.action == 'labeled' && github.event.label.name == 'plan-request') ||
+      (github.event.action == 'created' &&
+       github.event.comment.user.login == 'royce-choi' &&
+       !contains(github.event.comment.body, '@claude') &&
+       contains(join(github.event.issue.labels.*.name, ','), 'plan-request'))
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+      id-token: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Run Claude Plan
+        uses: anthropics/claude-code-action@v1
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+          REPO: ${{ github.repository }}
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          claude_args: "--allowedTools Bash,Read,Glob,Grep"
+          show_full_output: true
+          prompt: |
+            GitHub 이슈 #${{ github.event.issue.number }}을 분석하고 구현 계획을 작성해주세요.
+
+            먼저 이슈 내용을 확인하세요:
+            gh issue view ${{ github.event.issue.number }} --repo ${{ github.repository }}
+
+            CLAUDE.md의 계획 작성 기준을 따라주세요:
+            1. 문제 분석: 이슈의 핵심 요구사항 정리
+            2. 영향 범위: 변경이 필요한 파일/모듈 목록
+            3. 구현 단계: 번호가 매겨진 단계별 계획
+            4. 대안 검토: 고려한 다른 접근 방식과 선택 이유
+            5. 테스트 계획: 검증 방법
+            6. 예상 위험: 잠재적 문제와 완화 방안
+
+            기존에 계획을 작성한 적이 있다면, 이전 코멘트와 사용자 피드백을 반영하여 수정해주세요.
+
+            계획을 작성한 후 반드시 이슈에 코멘트로 남겨주세요:
+            gh issue comment ${{ github.event.issue.number }} --repo ${{ github.repository }} --body "계획 내용"

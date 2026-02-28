@@ -1,0 +1,27 @@
+name: Auto Merge
+
+on:
+  pull_request:
+    types: [labeled]
+
+# 같은 PR에 대해 중복 실행 방지
+concurrency:
+  group: auto-merge-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  merge:
+    if: ${{ github.event.label.name == 'approved' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+
+    steps:
+      - name: Auto merge PR
+        env:
+          GH_TOKEN: ${{ secrets.PAT_TOKEN }}
+          PR_URL: ${{ github.event.pull_request.html_url }}
+        run: |
+          echo "Auto-merging PR #${{ github.event.pull_request.number }}"
+          gh pr merge "$PR_URL" --squash --auto
