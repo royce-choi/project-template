@@ -14,6 +14,8 @@ read -rp "프로젝트 이름 (예: payment-service): " PROJECT_NAME
 read -rp "한줄 설명 (예: 결제/정산 서비스): " PROJECT_DESCRIPTION
 read -rp "GitHub 레포 이름 (예: payment-service): " REPO_NAME
 read -rp "주요 언어 (예: Python, TypeScript): " LANGUAGES
+read -rp "GitHub Projects 보드 번호 (기본값: 1): " PROJECT_NUM
+PROJECT_NUM="${PROJECT_NUM:-1}"
 
 echo ""
 echo "입력 확인:"
@@ -35,7 +37,11 @@ sed -i '' "s/{{PROJECT_NAME}}/$PROJECT_NAME/g" CLAUDE.md
 sed -i '' "s/{{PROJECT_DESCRIPTION}}/$PROJECT_DESCRIPTION/g" CLAUDE.md
 sed -i '' "s/{{REPO_NAME}}/$REPO_NAME/g" CLAUDE.md
 sed -i '' "s/{{LANGUAGES}}/$LANGUAGES/g" CLAUDE.md
-echo "  ✅ CLAUDE.md 치환 완료"
+# project-sync.yml PROJECT_NUM 치환
+if [ -f ".github/workflows/project-sync.yml" ]; then
+  sed -i '' "s/{{PROJECT_NUM}}/$PROJECT_NUM/g" .github/workflows/project-sync.yml
+fi
+echo "  ✅ CLAUDE.md + project-sync.yml 치환 완료"
 
 # --- 3. 디렉토리 생성 ---
 echo ""
@@ -93,10 +99,6 @@ echo ""
 echo "1. GitHub Secrets 등록 (Settings → Secrets and variables → Actions):"
 echo "   - CLAUDE_CODE_OAUTH_TOKEN: Claude Code OAuth 토큰"
 echo "   - PAT_TOKEN: GitHub Personal Access Token (repo, project 스코프)"
-echo ""
-echo "2. project-sync.yml의 {{PROJECT_NUM}} 치환:"
-echo "   - GitHub Projects 보드 번호로 교체"
-echo "   - 예: https://github.com/users/royce-choi/projects/1"
 echo ""
 echo "3. GitHub 설정:"
 echo "   - Settings → General → Pull Requests → 'Allow squash merging' 체크"
